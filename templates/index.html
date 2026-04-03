@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+{% block title %}My Todos — TodoFlow{% endblock %}
+{% block content %}
+
+<!-- ── Hero ─────────────────────────────────────────────────── -->
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <h1 class="hero-title">My Todo List</h1>
+        <p class="hero-sub">Stay organised &mdash; one task at a time.</p>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-n blue">{{ total }}</div>
+          <div class="stat-l"><i class="fa fa-list"></i> Total</div>
+        </div>
+        <div class="stat">
+          <div class="stat-n amber">{{ active }}</div>
+          <div class="stat-l"><i class="fa fa-clock"></i> Active</div>
+        </div>
+        <div class="stat">
+          <div class="stat-n green">{{ done }}</div>
+          <div class="stat-l"><i class="fa fa-check"></i> Done</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap">
+
+  <!-- ── Progress bar ─────────────────────────────────────── -->
+  {% if total > 0 %}
+  {% set pct = ((done / total) * 100) | round | int %}
+  <div class="prog-wrap">
+    <span class="prog-label"><i class="fa fa-chart-line"></i> Progress</span>
+    <div class="prog-track"><div class="prog-fill" style="width:{{ pct }}%"></div></div>
+    <span class="prog-pct">{{ pct }}%</span>
+  </div>
+  {% endif %}
+
+  <!-- ── Filter bar ───────────────────────────────────────── -->
+  <div class="filters">
+    <!-- Status tabs -->
+    <div class="filter-tabs">
+      <a href="{{ url_for('index', priority=priority, q=q) }}"
+         class="ftab {% if status=='all' %}active{% endif %}">
+        <i class="fa fa-border-all"></i> All <span class="n">{{ total }}</span>
+      </a>
+      <a href="{{ url_for('index', status='active', priority=priority, q=q) }}"
+         class="ftab {% if status=='active' %}active{% endif %}">
+        <i class="fa fa-clock"></i> Active <span class="n">{{ active }}</span>
+      </a>
+      <a href="{{ url_for('index', status='done', priority=priority, q=q) }}"
+         class="ftab {% if status=='done' %}active{% endif %}">
+        <i class="fa fa-check-double"></i> Done <span class="n">{{ done }}</span>
+      </a>
+    </div>
+
+    <!-- Priority + search -->
+    <form method="GET" class="filter-selects">
+      <input type="hidden" name="status" value="{{ status }}">
+      <select name="priority" class="fselect" onchange="this.form.submit()">
+        <option value="all"    {% if priority=='all'    %}selected{% endif %}>All Priorities</option>
+        <option value="high"   {% if priority=='high'   %}selected{% endif %}>🔴 High</option>
+        <option value="medium" {% if priority=='medium' %}selected{% endif %}>🟡 Medium</option>
+        <option value="low"    {% if priority=='low'    %}selected{% endif %}>🟢 Low</option>
+      </select>
+      <div class="search-wrap">
+        <input type="text" name="q" placeholder="Search…" value="{{ q }}">
+        <i class="fa fa-search si"></i>
+      </div>
+      <button type="submit" class="btn-search"><i class="fa fa-filter"></i></button>
+      {% if q or priority != 'all' %}
+      <a href="{{ url_for('index', status=status) }}" class="btn-search" style="text-decoration:none;color:var(--gray3);">
+        <i class="fa fa-xmark"></i>
+      </a>
+      {% endif %}
+    </form>
+  </div>
+
+  <!-- ── Main 2-column layout ─────────────────────────────── -->
+  <div class="main-grid">
+
+    <!-- Todo list -->
+    <div>
+      {% if todos %}
+      <div class="todo-list">
+        {% for t in todos %}
+        <div class="todo-card p-{{ t.priority }} {% if t.completed %}done{% endif %}">
+
+          <!-- Toggle checkbox -->
+          <form class="chk-form" method="POST" action="{{ url_for('toggle', tid=t.id) }}">
+            <input type="hidden" name="status"   value="{{ status }}">
+            <input type="hidden" name="priority" value="{{ priority }}">
+            <input type="hidden" name="q"        value="{{ q }}">
+            <button type="submit" class="chk {% if t.completed %}checked{% endif %}"
+                    title="{{ 'Mark active' if t.completed else 'Mark done' }}">
+            </button>
+          </form>
+
+          <!-- Content -->
+          <div class="tc-body">
+            <div class="tc-title">{{ t.title }}</div>
+            {% if t.description %}
+            <div class="tc-desc">{{ t.description }}</div>
+            {% endif %}
+            <div class="tc-meta">
+              <span class="badge {{ t.priority }}">
+                {% if t.priority == 'high' %}🔴{% elif t.priority == 'medium' %}🟡{% else %}🟢{% endif %}
+                {{ t.priority | capitalize }}
+              </span>
+              {% if t.category %}
+              <span class="badge cat"><i class="fa fa-tag" style="font-size:.6rem"></i> {{ t.category }}</span>
+              {% endif %}
+              {% if t.due_date %}
+              <span class="badge {% if t.due_date < now.date() and not t.completed %}overdue{% else %}date-ok{% endif %}">
+                <i class="fa fa-calendar"></i> {{ t.due_date.strftime('%b %d, %Y') }}
+                {% if t.due_date < now.date() and not t.completed %}&nbsp;· Overdue{% endif %}
+              </span>
+              {% endif %}
+              <span class="tc-date">{{ t.created_at.strftime('%b %d') }}</span>
+            </div>
+          </div>
+
+          <!-- Edit / Delete -->
+          <div class="tc-actions">
+            <a href="{{ url_for('edit_todo', tid=t.id) }}" class="act edit" title="Edit">
+              <i class="fa fa-pen"></i>
+            </a>
+            <form method="POST" action="{{ url_for('delete_todo', tid=t.id) }}"
+                  onsubmit="return confirm('Delete this todo?')">
+              <input type="hidden" name="status"   value="{{ status }}">
+              <input type="hidden" name="priority" value="{{ priority }}">
+              <input type="hidden" name="q"        value="{{ q }}">
+              <button type="submit" class="act del" title="Delete"><i class="fa fa-trash"></i></button>
+            </form>
+          </div>
+
+        </div>
+        {% endfor %}
+      </div>
+
+      {% else %}
+      <!-- Empty state -->
+      <div class="empty">
+        <div class="empty-icon">
+          {% if q %}<i class="fa fa-magnifying-glass" style="color:var(--blue-pale)"></i>
+          {% elif status == 'done' %}<i class="fa fa-check-double" style="color:var(--blue-pale)"></i>
+          {% else %}<i class="fa fa-clipboard-list" style="color:var(--blue-pale)"></i>{% endif %}
+        </div>
+        {% if q %}
+        <h4>No results for "{{ q }}"</h4>
+        <p>Try a different search term.</p>
+        <a href="{{ url_for('index') }}" class="btn-add" style="display:inline-flex;">Clear</a>
+        {% elif status == 'done' %}
+        <h4>Nothing completed yet</h4>
+        <p>Finish some tasks and they'll appear here!</p>
+        {% else %}
+        <h4>Your list is empty</h4>
+        <p>Add your first todo to get started.</p>
+        <a href="{{ url_for('new_todo') }}" class="btn-add" style="display:inline-flex;">
+          <i class="fa fa-plus"></i> Add First Todo
+        </a>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- ── Sidebar ───────────────────────────────────────── -->
+    <aside class="sidebar">
+
+      <!-- Quick Add -->
+      <div class="scard">
+        <h3><i class="fa fa-bolt"></i> Quick Add</h3>
+        <form method="POST" action="{{ url_for('new_todo') }}">
+          <input type="text" name="title" class="qa-input" placeholder="What needs to be done?" required>
+          <textarea name="description" class="qa-input" placeholder="Description (optional)" rows="2"></textarea>
+          <div class="qa-row">
+            <select name="priority" class="qa-select">
+              <option value="low">🟢 Low</option>
+              <option value="medium" selected>🟡 Medium</option>
+              <option value="high">🔴 High</option>
+            </select>
+            <input type="text" name="category" class="qa-input" placeholder="Category" value="General" style="margin-bottom:0">
+          </div>
+          <input type="date" name="due_date" class="qa-input" style="margin-top:.5rem">
+          <button type="submit" class="btn-submit">
+            <i class="fa fa-plus"></i> Add Todo
+          </button>
+        </form>
+      </div>
+
+      <!-- Priority chart -->
+      {% if total > 0 %}
+      <div class="scard">
+        <h3><i class="fa fa-chart-pie"></i> By Priority</h3>
+        {% set high_n   = todos | selectattr('priority','equalto','high')   | list | length %}
+        {% set medium_n = todos | selectattr('priority','equalto','medium') | list | length %}
+        {% set low_n    = todos | selectattr('priority','equalto','low')    | list | length %}
+        {% set total_n  = todos | length %}
+        <div class="pchart">
+          {% for label, n, cls, icon in [
+            ('High',   high_n,   'high',   '🔴'),
+            ('Medium', medium_n, 'medium', '🟡'),
+            ('Low',    low_n,    'low',    '🟢')
+          ] %}
+          <div class="prow">
+            <span class="prow-label">{{ icon }} {{ label }}</span>
+            <div class="pbar-track">
+              <div class="pbar-fill {{ cls }}"
+                   style="width:{% if total_n > 0 %}{{ ((n/total_n)*100)|round|int }}{% else %}0{% endif %}%"></div>
+            </div>
+            <span class="prow-n" style="color:{% if cls=='high' %}#f87171{% elif cls=='medium' %}#fbbf24{% else %}#34d399{% endif %}">{{ n }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Tips -->
+      <div class="scard">
+        <h3><i class="fa fa-lightbulb"></i> Tips</h3>
+        <div class="tip"><i class="fa fa-keyboard"></i> Press <kbd>N</kbd> to add a new todo</div>
+        <div class="tip"><i class="fa fa-circle-check"></i> Click the circle to toggle done</div>
+        <div class="tip"><i class="fa fa-filter"></i> Use filters to focus your work</div>
+        <div class="tip"><i class="fa fa-tag"></i> Use categories to group tasks</div>
+      </div>
+
+    </aside>
+  </div>
+</div>
+{% endblock %}
+<script src="https://sites.super.myninja.ai/_assets/ninja-daytona-script.js"></script>

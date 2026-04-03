@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}{{ action }} Todo — TodoFlow{% endblock %}
+{% block content %}
+<div class="form-page">
+
+  <a href="{{ url_for('index') }}" class="back-link">
+    <i class="fa fa-arrow-left"></i> Back to My Todos
+  </a>
+
+  <div class="fcard">
+    <!-- Header -->
+    <div class="fcard-head">
+      <div class="fcard-head-icon">
+        <i class="fa {% if action == 'Add' %}fa-plus{% else %}fa-pen{% endif %}"
+           style="color:var(--blue-pale)"></i>
+      </div>
+      <div>
+        <h2>{{ action }} Todo</h2>
+        <p>{% if action == 'Add' %}Add a new item to your list{% else %}Update this todo item{% endif %}</p>
+      </div>
+    </div>
+
+    <!-- Form -->
+    <div class="fcard-body">
+      <form method="POST">
+
+        <!-- Title -->
+        <label for="title" class="flabel">
+          <i class="fa fa-heading" style="color:var(--blue)"></i> Title <span style="color:#f87171">*</span>
+        </label>
+        <input type="text" id="title" name="title" class="finput"
+               placeholder="What needs to be done?"
+               value="{{ todo.title if todo else '' }}" required autofocus>
+
+        <!-- Description -->
+        <label for="desc" class="flabel">
+          <i class="fa fa-align-left" style="color:var(--blue)"></i> Description
+          <span style="font-size:.72rem;color:var(--gray4);text-transform:none;letter-spacing:0;">(optional)</span>
+        </label>
+        <textarea id="desc" name="description" class="ftextarea"
+                  placeholder="Add more detail…" rows="3">{{ todo.description if todo else '' }}</textarea>
+
+        <!-- Priority -->
+        <label class="flabel">
+          <i class="fa fa-flag" style="color:var(--blue)"></i> Priority
+        </label>
+        <div class="prio-group">
+          <input type="radio" id="p-high"   name="priority" value="high"   class="prio-opt"
+                 {% if todo and todo.priority == 'high' %}checked{% endif %}>
+          <label for="p-high">🔴 High</label>
+
+          <input type="radio" id="p-medium" name="priority" value="medium" class="prio-opt"
+                 {% if not todo or todo.priority == 'medium' %}checked{% endif %}>
+          <label for="p-medium">🟡 Medium</label>
+
+          <input type="radio" id="p-low"    name="priority" value="low"    class="prio-opt"
+                 {% if todo and todo.priority == 'low' %}checked{% endif %}>
+          <label for="p-low">🟢 Low</label>
+        </div>
+
+        <!-- Category + Due Date -->
+        <div class="frow">
+          <div>
+            <label for="cat" class="flabel">
+              <i class="fa fa-tag" style="color:var(--blue)"></i> Category
+            </label>
+            <input type="text" id="cat" name="category" class="finput"
+                   placeholder="e.g. Work, Study, Personal"
+                   value="{{ todo.category if todo else 'General' }}">
+          </div>
+          <div>
+            <label for="due_date" class="flabel">
+              <i class="fa fa-calendar" style="color:var(--blue)"></i> Due Date
+              <span style="font-size:.72rem;color:var(--gray4);text-transform:none;letter-spacing:0;">(optional)</span>
+            </label>
+            <input type="date" id="due_date" name="due_date" class="finput"
+                   value="{{ todo.due_date.isoformat() if todo and todo.due_date else '' }}">
+          </div>
+        </div>
+
+        <!-- Buttons -->
+        <div class="fbtns">
+          <button type="submit" class="fbtn-primary">
+            <i class="fa fa-{% if action == 'Add' %}plus{% else %}floppy-disk{% endif %}"></i>
+            {{ action }} Todo
+          </button>
+          <a href="{{ url_for('index') }}" class="fbtn-cancel">
+            <i class="fa fa-xmark"></i> Cancel
+          </a>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+  <!-- API hint -->
+  <div style="margin-top:.9rem;padding:.65rem 1rem;background:rgba(37,99,235,.06);
+              border:1px solid rgba(37,99,235,.12);border-radius:var(--radius);">
+    <span style="font-size:.76rem;color:var(--gray4);">
+      <i class="fa fa-code" style="color:var(--blue);margin-right:.3rem;"></i>
+      <strong style="color:var(--gray3)">API:</strong>
+      {% if action == 'Add' %}
+        <code style="background:rgba(37,99,235,.1);color:var(--blue-pale);padding:1px 5px;border-radius:4px;">POST /api/todos</code>
+      {% else %}
+        <code style="background:rgba(37,99,235,.1);color:var(--blue-pale);padding:1px 5px;border-radius:4px;">PUT /api/todos/{{ todo.id }}</code>
+      {% endif %}
+    </span>
+  </div>
+
+</div>
+{% endblock %}
+<script src="https://sites.super.myninja.ai/_assets/ninja-daytona-script.js"></script>

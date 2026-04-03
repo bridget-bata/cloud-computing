@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}TodoFlow{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet"/>
+<script src="https://sites.super.myninja.ai/_assets/ninja-daytona-script.js"></script>
+</head>
+<body>
+
+<!-- ── Navbar ───────────────────────────────────────────────── -->
+<nav class="navbar">
+  <div class="nav-inner">
+    <a href="{{ url_for('index') }}" class="brand">
+      <i class="fa-solid fa-circle-check"></i>
+      TodoFlow<span class="brand-dot"></span>
+    </a>
+    <span class="nav-sub d-none-sm">Deployed on Railway PaaS</span>
+    <a href="{{ url_for('new_todo') }}" class="btn-add">
+      <i class="fa fa-plus"></i> Add Todo
+    </a>
+  </div>
+</nav>
+
+<!-- ── Flash messages ───────────────────────────────────────── -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="wrap flashes">
+    {% for cat, msg in messages %}
+    <div class="flash {{ cat }}">
+      <i class="fa {% if cat=='success' %}fa-circle-check{% elif cat=='error' %}fa-circle-xmark{% else %}fa-triangle-exclamation{% endif %}"></i>
+      {{ msg }}
+      <button class="flash-x" onclick="this.parentElement.remove()"><i class="fa fa-xmark"></i></button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+
+{% block content %}{% endblock %}
+
+<!-- ── Footer ───────────────────────────────────────────────── -->
+<footer>
+  <div class="wrap">
+    <i class="fa-solid fa-circle-check" style="color:var(--blue);margin-right:.3rem;"></i>
+    <strong style="color:#fff">TodoFlow</strong> &mdash;
+    Built with <a href="https://flask.palletsprojects.com">Flask</a> +
+    <a href="https://www.postgresql.org">PostgreSQL</a> &mdash;
+    Deployed on <a href="https://railway.app">Railway</a>
+  </div>
+</footer>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
